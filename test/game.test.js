@@ -1,0 +1,163 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createGame, flipInitial, drawStock, takeDiscard, swapDrawn, releaseDrawn,
+  nextRound, scoreGrid, cardValue, makeDeck, seededRng,
+} from '../src/game.js';
+
+const grid = (cards, up = [0, 1, 2, 3, 4, 5]) =>
+  cards.split(' ').map((card, i) => ({ card, up: up.includes(i) }));
+
+function ready(options = {}) {
+  const g = createGame({ rng: seededRng(1), ...options });
+  for (const p of [0, 1]) for (const i of [0, 1]) flipInitial(g, p, i);
+  return g;
+}
+
+const allCards = (g) => [
+  ...g.stock, ...g.discard, ...g.grids.flat().map((s) => s.card),
+  ...(g.drawn ? [g.drawn.card] : []),
+];
+
+test('deck has 52 unique cards', () => {
+  assert.equal(new Set(makeDeck()).size, 52);
+});
+
+test('card values', () => {
+  const expected = { A: 1, 2: -2, 3: 3, 9: 9, T: 10, J: 10, Q: 10, K: 0 };
+  for (const [rank, value] of Object.entries(expected)) assert.equal(cardValue(`${rank}S`), value);
+});
+
+test('matching columns score zero, including twos', () => {
+  assert.equal(scoreGrid(grid('9S 2H KD 9D 2C 5C')), 5);
+});
+
+test('matching cards in a row do not cancel', () => {
+  assert.equal(scoreGrid(grid('9S 9H 3D 4D 5C 6C')), 36);
+});
+
+test('deal gives six face-down cards each and one discard', () => {
+  const g = createGame({ rng: seededRng(1) });
+  assert.deepEqual(g.grids.map((x) => x.length), [6, 6]);
+  assert.ok(g.grids.flat().every((s) => !s.up));
+  assert.equal(g.stock.length, 39);
+  assert.equal(g.discard.length, 1);
+  assert.equal(g.phase, 'setup');
+});
+
+test('play starts once both players have flipped two cards', () => {
+  const g = createGame({ rng: seededRng(1) });
+  flipInitial(g, 0, 0);
+  assert.throws(() => flipInitial(g, 0, 0));
+  flipInitial(g, 0, 4);
+  assert.throws(() => flipInitial(g, 0, 5));
+  assert.throws(() => drawStock(g));
+  flipInitial(g, 1, 0);
+  flipInitial(g, 1, 1);
+  assert.equal(g.phase, 'draw');
+  assert.equal(g.turn, 0);
+});
+
+test('swapping places the drawn card face up and discards the old one', () => {
+  const g = ready();
+  const old = g.grids[0][5].card;
+  drawStock(g);
+  const { card } = g.drawn;
+  swapDrawn(g, 5);
+  assert.deepEqual(g.grids[0][5], { card, up: true });
+  assert.equal(g.discard.at(-1), old);
+  assert.equal(g.turn, 1);
+  assert.equal(g.phase, 'draw');
+});
+
+test('discarding a stock card ends the turn', () => {
+  const g = ready();
+  drawStock(g);
+  const { card } = g.drawn;
+  releaseDrawn(g);
+  assert.equal(g.discard.at(-1), card);
+  assert.equal(g.turn, 1);
+});
+
+test('putting back a taken discard does not end the turn', () => {
+  const g = ready();
+  const top = g.discard.at(-1);
+  takeDiscard(g);
+  releaseDrawn(g);
+  assert.equal(g.discard.at(-1), top);
+  assert.equal(g.turn, 0);
+  assert.equal(g.phase, 'draw');
+});
+
+test('cannot draw twice, or swap without drawing', () => {
+  const g = ready();
+  assert.throws(() => swapDrawn(g, 0));
+  drawStock(g);
+  assert.throws(() => drawStock(g));
+  assert.throws(() => takeDiscard(g));
+});
+
+test('swap rejects an invalid position', () => {
+  const g = ready();
+  drawStock(g);
+  assert.throws(() => swapDrawn(g, 6));
+});
+
+test('empty stock is refilled from the discards, keeping the top card', () => {
+  const g = ready();
+  g.discard = [...g.stock, ...g.discard];
+  g.stock = [];
+  const top = g.discard.at(-1);
+  drawStock(g);
+  assert.deepEqual(g.discard, [top]);
+  assert.equal(g.stock.length, 38);
+  assert.equal(new Set(allCards(g)).size, 52);
+});
+
+function closeRound(g) {
+  const closer = g.turn;
+  g.grids[closer] = grid('AS 3S 4S 5S 6S 7S', [0, 1, 2, 3, 4]);
+  g.grids[1 - closer] = grid('AH 3H 4H 5H 6H 7H', [0, 1]);
+  drawStock(g);
+  g.drawn.card = 'KS';
+  swapDrawn(g, 5);
+}
+
+test('opponent gets one final turn, then all cards are revealed and scored', () => {
+  const g = ready();
+  closeRound(g);
+  assert.equal(g.closer, 0);
+  assert.equal(g.phase, 'draw');
+  drawStock(g);
+  releaseDrawn(g);
+  assert.equal(g.phase, 'roundOver');
+  assert.ok(g.grids.flat().every((s) => s.up));
+  assert.deepEqual(g.history, [[19, 26]]);
+  assert.deepEqual(g.totals, [19, 26]);
+});
+
+test('next round redeals and alternates the starting player', () => {
+  const g = ready();
+  closeRound(g);
+  drawStock(g);
+  releaseDrawn(g);
+  nextRound(g);
+  assert.equal(g.round, 2);
+  assert.equal(g.phase, 'setup');
+  assert.equal(g.closer, null);
+  assert.equal(g.turn, 1);
+  assert.equal(new Set(allCards(g)).size, 52);
+});
+
+test('game ends after the last round', () => {
+  const g = ready({ rounds: 1 });
+  closeRound(g);
+  drawStock(g);
+  releaseDrawn(g);
+  assert.equal(g.phase, 'gameOver');
+  assert.throws(() => nextRound(g));
+});
+
+test('a game lasts nine rounds by default', () => {
+  assert.equal(createGame().rounds, 9);
+});
