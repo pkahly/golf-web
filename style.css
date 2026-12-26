@@ -1,9 +1,9 @@
 :root {
   --gap: 8px;
   --ratio: 1.4;
-  --totals: 56px;
+  --scoreboard: 56px;
   /* Portrait: three cards across, five rows down. */
-  --card: min(130px, (100vw - 2 * var(--totals) - 24px) / 3, (100dvh - 250px) / (5 * var(--ratio)));
+  --card: min(130px, (100vw - 2 * var(--scoreboard) - 24px) / 3, (100dvh - 250px) / (5 * var(--ratio)));
   --gold: #fcd34d;
 }
 
@@ -72,19 +72,21 @@ main {
 .card.changed { box-shadow: 0 0 0 3px #7dd3fc; }
 @media (hover: hover) { .card:enabled:hover { transform: translateY(-3px); } }
 
-/* Portrait: each total sits beside its player's cards. */
-.totals {
+/* Portrait: totals on the left and live counts on the right, beside each player's cards. */
+.scoreboard {
   position: absolute;
-  inset: 0 0 0 auto;
+  inset: 0 auto 0 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  width: var(--totals);
+  width: var(--scoreboard);
   padding-block: calc(var(--card) * var(--ratio));
   text-align: center;
 }
-.totals dt { font-size: .65rem; }
-.totals dd { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.scoreboard.live { inset: 0 0 0 auto; }
+.scoreboard dt { font-size: .65rem; }
+.scoreboard dt span { position: absolute; clip-path: inset(50%); }
+.scoreboard dd { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
 
 footer {
   display: flex;
@@ -117,14 +119,15 @@ th, td { padding: 3px; border-bottom: 1px solid #ddd; }
 
 /* Wide: opponent, piles and player side by side. */
 @media (min-aspect-ratio: 1/1) {
-  :root { --card: min(150px, (100vw - var(--totals) - 184px) / 9, (100dvh - 160px) / (2 * var(--ratio))); }
+  :root { --scoreboard: 48px; --card: min(150px, (100vw - 2 * var(--scoreboard) - 200px) / 9, (100dvh - 160px) / (2 * var(--ratio))); }
   main { flex-direction: row; }
   .piles { margin-top: 0; }
-  .totals { position: static; justify-content: center; gap: 16px; padding: 0; }
+  .scoreboard { position: static; justify-content: center; gap: 16px; padding: 0; }
+  .scoreboard dt span { position: static; display: block; clip-path: none; }
 }
 
 @media (min-aspect-ratio: 1/1) and (min-width: 1000px) and (min-height: 600px) {
-  :root { --totals: 90px; }
-  .totals dt { font-size: 1rem; }
-  .totals dd { font-size: 2.25rem; }
+  :root { --scoreboard: 90px; }
+  .scoreboard dt { font-size: 1rem; }
+  .scoreboard dd { font-size: 2.25rem; }
 }

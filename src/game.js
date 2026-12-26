@@ -35,14 +35,19 @@ export function sumColumns(grid, scoreColumn) {
   return total;
 }
 
+export const isMatch = (a, b) => a.up && b.up && a.card[0] === b.card[0];
+
+const faceUpValue = (slot) => (slot.up ? cardValue(slot.card) : 0);
+
+/** Scores the face-up cards. */
 export const scoreGrid = (grid) => sumColumns(grid, (a, b) =>
-  (a.card[0] === b.card[0] ? 0 : cardValue(a.card) + cardValue(b.card)));
+  (isMatch(a, b) ? 0 : faceUpValue(a) + faceUpValue(b)));
 
 /** Clears face-up matching columns. Cleared slots keep their cards but are out of play. */
 function clearMatches(grid) {
   for (let i = 0; i < COLUMNS; i++) {
     const [a, b] = [grid[i], grid[i + COLUMNS]];
-    if (a.up && b.up && a.card[0] === b.card[0]) a.cleared = b.cleared = true;
+    if (isMatch(a, b)) a.cleared = b.cleared = true;
   }
 }
 

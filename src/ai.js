@@ -1,5 +1,5 @@
 import {
-  RANKS, cardValue, sumColumns, drawStock, takeDiscard, swapDrawn, releaseDrawn,
+  RANKS, cardValue, isMatch, sumColumns, drawStock, takeDiscard, swapDrawn, releaseDrawn,
 } from './game.js';
 
 const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
@@ -9,7 +9,7 @@ const slotValue = (slot) => (slot.up ? cardValue(slot.card) : UNKNOWN_VALUE);
 
 /** Expected score, valuing face-down cards at the deck average. */
 const estimate = (grid) => sumColumns(grid, (a, b) =>
-  (a.up && b.up && a.card[0] === b.card[0] ? 0 : slotValue(a) + slotValue(b)));
+  (isMatch(a, b) ? 0 : slotValue(a) + slotValue(b)));
 
 function bestSwap(grid, card) {
   const before = estimate(grid);

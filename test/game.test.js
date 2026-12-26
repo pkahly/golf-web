@@ -209,3 +209,10 @@ test('matches revealed at the end of a round are cleared and score zero', () => 
   assert.deepEqual(clearedAt(g, 1), [0, 3]);
   assert.deepEqual(g.history, [[19, 20]]);
 });
+
+test('score counts only face-up cards', () => {
+  assert.equal(scoreGrid(grid('9S 3H 4D 8D 5C 6C', [])), 0);
+  assert.equal(scoreGrid(grid('9S 3H 4D 8D 5C 6C', [0, 4])), 14);
+  assert.equal(scoreGrid(grid('9S 3H 4D 9D 5C 6C', [0, 1])), 12);
+  assert.equal(scoreGrid(grid('9S 3H 4D 9D 5C 6C', [0, 1, 3])), 3);
+});

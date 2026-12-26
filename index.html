@@ -18,6 +18,11 @@
   </header>
 
   <main>
+    <dl class="scoreboard" aria-label="Total scores">
+      <div><dt><span>Computer</span> Total</dt><dd id="opponent-total"></dd></div>
+      <div><dt><span>You</span> Total</dt><dd id="player-total"></dd></div>
+    </dl>
+
     <section aria-labelledby="opponent-label">
       <h2 id="opponent-label">Computer</h2>
       <div id="opponent" class="grid"></div>
@@ -35,9 +40,9 @@
       <div id="player" class="grid"></div>
     </section>
 
-    <dl class="totals" aria-label="Total scores">
-      <div><dt>Computer</dt><dd id="opponent-total"></dd></div>
-      <div><dt>You</dt><dd id="player-total"></dd></div>
+    <dl class="scoreboard live" aria-label="Face-up cards this round">
+      <div><dt><span>Computer</span> Showing</dt><dd id="opponent-live"></dd></div>
+      <div><dt><span>You</span> Showing</dt><dd id="player-live"></dd></div>
     </dl>
   </main>
 
