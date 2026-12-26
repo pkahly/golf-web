@@ -1,11 +1,13 @@
 # Golf
 
-Six-card golf against the computer, for desktop and phone browsers. No build step or dependencies.
+Six-card golf against the computer, for desktop and phone browsers. No build step or runtime dependencies.
 
 ```sh
 npm start   # serve on http://localhost:8000
-npm test    # engine and computer-player tests
+npm test    # engine, computer-player and browser tests
 ```
+
+The browser tests use Playwright. Set it up once with `npm install && npx playwright install chromium`.
 
 - `src/game.js`: rules and game state
 - `src/ai.js`: computer player
