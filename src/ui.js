@@ -4,6 +4,7 @@ import * as ai from './ai.js';
 const HUMAN = 0;
 const COMPUTER = 1;
 const RANK_NAMES = { A: 'ace', T: '10', J: 'jack', Q: 'queen', K: 'king' };
+const PILE_NAMES = { stock: 'draw pile', discard: 'discard pile' };
 const SUIT_NAMES = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
 
 const $ = (id) => document.getElementById(id);
@@ -53,10 +54,10 @@ function statusText() {
     case 'draw': {
       if (game.turn === COMPUTER) return 'Computer is thinking…';
       const prompt = game.closer === null ? 'Your turn:' : 'Last turn:';
-      return `${computerMove} ${prompt} take the stock or discard.`.trim();
+      return `${computerMove} ${prompt} take from the draw or discard pile.`.trim();
     }
     case 'place':
-      if (game.turn === COMPUTER) return `Computer took the ${game.drawn.from} card.`;
+      if (game.turn === COMPUTER) return `Computer took a card from the ${PILE_NAMES[game.drawn.from]}.`;
       return game.drawn.from === 'stock'
         ? 'Tap a card to replace, or tap the trash to discard.'
         : 'Tap a card to replace, or tap the trash to put it back.';
@@ -84,7 +85,7 @@ function render() {
     enabled: player === HUMAN && ((placing && !cleared) || (phase === 'setup' && !up && golf.flipsLeft(game, HUMAN) > 0)),
     highlight: player === COMPUTER && index === changed,
   })));
-  show($('stock'), { card: 'back', up: false, label: 'Stock', enabled: drawing });
+  show($('stock'), { card: 'back', up: false, label: 'Draw pile', enabled: drawing });
   show($('discard'), { card: game.discard.at(-1), label: 'Discard pile', enabled: drawing });
   show($('drawn'), { card: drawn?.card, label: 'Drawn card' });
   $('held').hidden = !drawn;
@@ -112,7 +113,7 @@ async function computerTurn() {
     ? `Computer discarded the ${cardName(card)}.`
     : game.grids[COMPUTER][changed].cleared
       ? `Computer cleared a column with the ${cardName(card)}.`
-      : `Computer kept the ${cardName(card)} from the ${from}.`;
+      : `Computer kept the ${cardName(card)} from the ${PILE_NAMES[from]}.`;
   advance();
 }
 

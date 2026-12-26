@@ -9,6 +9,8 @@ npm test    # engine, computer-player and browser tests
 
 The browser tests use Playwright. Set it up once with `npm install && npx playwright install chromium`.
 
+After changing `style.css` or `src/`, run `npm run stamp`. It updates the version in the asset URLs so browsers never mix cached files from different releases.
+
 - `src/game.js`: rules and game state
 - `src/ai.js`: computer player
 - `src/ui.js`: browser interface

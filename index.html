@@ -6,8 +6,11 @@
   <meta name="theme-color" content="#14532d">
   <title>Golf</title>
   <link rel="icon" href="assets/cards/back.svg">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="src/ui.js"></script>
+  <link rel="stylesheet" href="style.css?v=65ddc7f232">
+  <script type="importmap">
+    { "imports": { "./src/game.js": "./src/game.js?v=65ddc7f232", "./src/ai.js": "./src/ai.js?v=65ddc7f232" } }
+  </script>
+  <script type="module" src="src/ui.js?v=65ddc7f232"></script>
 </head>
 <body>
   <header>
@@ -31,7 +34,7 @@
     <section class="piles" aria-label="Piles">
       <button id="stock" type="button" class="card"></button>
       <button id="discard" type="button" class="card"></button>
-      <span>Stock</span><span>Discard</span>
+      <span>Draw</span><span>Discard</span>
       <div id="held" hidden>
         <div id="drawn" class="card" role="img"></div>
         <button id="trash" type="button">
@@ -71,8 +74,8 @@
     <p>The lowest total after nine rounds wins.</p>
     <ul>
       <li>Turn over two of your six cards to begin.</li>
-      <li>On your turn, take the top stock or discard card. Swap it with one of your cards.</li>
-      <li>You can discard a stock card instead of swapping it.</li>
+      <li>On your turn, take the top card of the draw or discard pile. Swap it with one of your cards.</li>
+      <li>You can discard a card from the draw pile instead of swapping it.</li>
       <li>When a player's cards are all face up, the other player gets one last turn.</li>
     </ul>
     <p>Two face-up cards of the same rank in a column are cleared and score 0. Otherwise: ace 1, two &minus;2, king 0, jack and queen 10, and other cards their face value.</p>

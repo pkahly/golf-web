@@ -60,6 +60,26 @@ describe('held card', { concurrency: 4 }, () => {
     });
   }
 
+  test('piles are captioned Draw and Discard', async (t) => {
+    const { page } = await openGame(t, VIEWPORTS[0]);
+    const captions = page.locator('.piles > span');
+    assert.deepEqual(await captions.allInnerTexts(), ['Draw', 'Discard']);
+    for (const [i, id] of ['#stock', '#discard'].entries()) {
+      const [caption, pile] = await Promise.all([captions.nth(i).boundingBox(), page.locator(id).boundingBox()]);
+      assert.equal(caption.x, pile.x);
+      assert.ok(caption.y >= pile.y + pile.height);
+    }
+    assert.doesNotMatch(await page.locator('body').evaluate((body) => body.outerHTML), /\bstock (or|card|pile)|Stock/);
+  });
+
+  test('loads only versioned styles and scripts', async (t) => {
+    const { page } = await openGame(t, VIEWPORTS[0]);
+    const urls = await page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name));
+    const assets = urls.filter((url) => /\.(css|js)(\?|$)/.test(url));
+    assert.equal(assets.length, 4);
+    for (const url of assets) assert.match(url, /\?v=\w+$/);
+  });
+
   test('trashing a taken discard puts it back and keeps the turn', async (t) => {
     const { page } = await openGame(t, VIEWPORTS[0]);
     const top = await face(page, '#discard');
