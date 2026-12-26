@@ -31,8 +31,13 @@
     <section class="piles" aria-label="Piles">
       <button id="stock" type="button" class="card"></button>
       <button id="discard" type="button" class="card"></button>
-      <div id="drawn" class="card" role="img"></div>
-      <span>Stock</span><span>Discard</span><span>Drawn</span>
+      <span>Stock</span><span>Discard</span>
+      <div id="held" hidden>
+        <div id="drawn" class="card" role="img"></div>
+        <button id="trash" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+        </button>
+      </div>
     </section>
 
     <section aria-labelledby="player-label">

@@ -58,8 +58,8 @@ function statusText() {
     case 'place':
       if (game.turn === COMPUTER) return `Computer took the ${game.drawn.from} card.`;
       return game.drawn.from === 'stock'
-        ? 'Tap a card to replace, or tap the discard pile to discard.'
-        : 'Tap a card to replace, or tap the discard pile to put it back.';
+        ? 'Tap a card to replace, or tap the trash to discard.'
+        : 'Tap a card to replace, or tap the trash to put it back.';
     case 'roundOver':
       return `Round ${game.round}: you ${last[HUMAN]}, computer ${last[COMPUTER]}.`;
     case 'gameOver': {
@@ -85,8 +85,11 @@ function render() {
     highlight: player === COMPUTER && index === changed,
   })));
   show($('stock'), { card: 'back', up: false, label: 'Stock', enabled: drawing });
-  show($('discard'), { card: game.discard.at(-1), label: 'Discard pile', enabled: drawing || placing });
+  show($('discard'), { card: game.discard.at(-1), label: 'Discard pile', enabled: drawing });
   show($('drawn'), { card: drawn?.card, label: 'Drawn card' });
+  $('held').hidden = !drawn;
+  $('trash').hidden = !placing;
+  $('trash').setAttribute('aria-label', drawn?.from === 'discard' ? 'Put back on the discard pile' : 'Discard');
 
   ['player', 'opponent'].forEach((name, player) => {
     $(`${name}-total`).textContent = totals[player];
@@ -157,8 +160,11 @@ $('stock').addEventListener('click', () => {
   advance();
 });
 $('discard').addEventListener('click', () => {
-  if (game.phase === 'draw') golf.takeDiscard(game);
-  else golf.releaseDrawn(game);
+  golf.takeDiscard(game);
+  advance();
+});
+$('trash').addEventListener('click', () => {
+  golf.releaseDrawn(game);
   advance();
 });
 $('action').addEventListener('click', () => {

@@ -53,7 +53,7 @@ main {
   grid-template-columns: repeat(3, var(--card));
   gap: var(--gap);
 }
-.piles { row-gap: 0; margin-top: 24px; }
+.piles { position: relative; grid-template-columns: repeat(2, var(--card)); row-gap: 0; margin-top: 24px; }
 .piles span { font-size: .75rem; line-height: 16px; text-align: center; }
 
 .card {
@@ -70,6 +70,35 @@ main {
 .card.cleared { animation: clear .8s ease-in forwards; }
 @keyframes clear { 50% { opacity: 1; } to { opacity: 0; } }
 .card.changed { box-shadow: 0 0 0 3px #7dd3fc; }
+
+/* The card in hand, enlarged over the piles. */
+#held {
+  position: absolute;
+  top: calc(var(--card) * var(--ratio) / 2);
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+}
+.piles:has(#held:not([hidden])) span { visibility: hidden; }
+#drawn {
+  width: calc(var(--card) * 1.4);
+  height: calc(var(--card) * 1.4 * var(--ratio));
+  box-shadow: 0 4px 16px #000a;
+}
+button#trash {
+  position: absolute;
+  top: calc(50% - 24px);
+  left: calc(100% + var(--gap));
+  width: 48px;
+  height: 48px;
+  padding: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: #b91c1c;
+  box-shadow: 0 2px 8px #000a;
+}
+#trash svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
 @media (hover: hover) { .card:enabled:hover { transform: translateY(-3px); } }
 
 /* Portrait: totals on the left and live counts on the right, beside each player's cards. */
@@ -121,7 +150,8 @@ th, td { padding: 3px; border-bottom: 1px solid #ddd; }
 @media (min-aspect-ratio: 1/1) {
   :root { --scoreboard: 48px; --card: min(150px, (100vw - 2 * var(--scoreboard) - 200px) / 9, (100dvh - 160px) / (2 * var(--ratio))); }
   main { flex-direction: row; }
-  .piles { margin-top: 0; }
+  /* Side margins leave room for the trash button. */
+  .piles { margin: 0 calc((var(--card) + var(--gap)) / 2); }
   .scoreboard { position: static; justify-content: center; gap: 16px; padding: 0; }
   .scoreboard dt span { position: static; display: block; clip-path: none; }
 }
