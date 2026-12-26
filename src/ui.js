@@ -29,15 +29,16 @@ const makeSlots = (id, onClick) => Array.from({ length: golf.GRID_SIZE }, (_, in
 const slots = [makeSlots('player', clickCard), makeSlots('opponent')];
 
 /** Shows a card, its back (`up` false), or an empty space (`card` undefined). */
-function show(element, { card, up = true, label, enabled = false, highlight = false }) {
+function show(element, { card, up = true, cleared = false, label, enabled = false, highlight = false }) {
   const down = Boolean(card) && !up;
   element.className = 'card';
   element.classList.toggle('empty', !card);
   element.classList.toggle('filled', Boolean(card));
   element.classList.toggle('down', down);
+  element.classList.toggle('cleared', cleared);
   element.classList.toggle('changed', highlight);
   element.style.backgroundImage = card ? `url("${cardUrl(up ? card : 'back')}")` : '';
-  const face = !card ? 'empty' : down ? 'face down' : cardName(card);
+  const face = cleared ? 'cleared' : !card ? 'empty' : down ? 'face down' : cardName(card);
   element.setAttribute('aria-label', `${label}: ${face}`);
   if (element instanceof HTMLButtonElement) element.disabled = !enabled;
 }
@@ -75,11 +76,12 @@ function render() {
   const drawing = myTurn && phase === 'draw';
   const placing = myTurn && phase === 'place';
 
-  grids.forEach((grid, player) => grid.forEach(({ card, up }, index) => show(slots[player][index], {
+  grids.forEach((grid, player) => grid.forEach(({ card, up, cleared }, index) => show(slots[player][index], {
     card,
     up,
+    cleared,
     label: `${player === HUMAN ? 'Your' : "Computer's"} card ${index + 1}`,
-    enabled: player === HUMAN && (placing || (phase === 'setup' && !up && golf.flipsLeft(game, HUMAN) > 0)),
+    enabled: player === HUMAN && ((placing && !cleared) || (phase === 'setup' && !up && golf.flipsLeft(game, HUMAN) > 0)),
     highlight: player === COMPUTER && index === changed,
   })));
   show($('stock'), { card: 'back', up: false, label: 'Stock', enabled: drawing });
@@ -103,7 +105,9 @@ async function computerTurn() {
   changed = ai.place(game);
   computerMove = changed === null
     ? `Computer discarded the ${cardName(card)}.`
-    : `Computer kept the ${cardName(card)} from the ${from}.`;
+    : game.grids[COMPUTER][changed].cleared
+      ? `Computer cleared a column with the ${cardName(card)}.`
+      : `Computer kept the ${cardName(card)} from the ${from}.`;
   advance();
 }
 

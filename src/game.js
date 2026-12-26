@@ -38,6 +38,14 @@ export function sumColumns(grid, scoreColumn) {
 export const scoreGrid = (grid) => sumColumns(grid, (a, b) =>
   (a.card[0] === b.card[0] ? 0 : cardValue(a.card) + cardValue(b.card)));
 
+/** Clears face-up matching columns. Cleared slots keep their cards but are out of play. */
+function clearMatches(grid) {
+  for (let i = 0; i < COLUMNS; i++) {
+    const [a, b] = [grid[i], grid[i + COLUMNS]];
+    if (a.up && b.up && a.card[0] === b.card[0]) a.cleared = b.cleared = true;
+  }
+}
+
 const allUp = (grid) => grid.every((slot) => slot.up);
 
 function assertPhase(game, phase) {
@@ -76,6 +84,7 @@ export function flipInitial(game, player, index) {
   const slot = game.grids[player][index];
   if (slot.up || flipsLeft(game, player) <= 0) throw new Error('Card cannot be flipped');
   slot.up = true;
+  clearMatches(game.grids[player]);
   if (flipsLeft(game, 0) === 0 && flipsLeft(game, 1) === 0) game.phase = 'draw';
 }
 
@@ -96,8 +105,10 @@ export function swapDrawn(game, index) {
   assertPhase(game, 'place');
   assertSlot(index);
   const grid = game.grids[game.turn];
+  if (grid[index].cleared) throw new Error(`Position ${index} is cleared`);
   game.discard.push(grid[index].card);
   grid[index] = { card: game.drawn.card, up: true };
+  clearMatches(grid);
   endTurn(game);
 }
 
@@ -124,6 +135,7 @@ function endTurn(game) {
 
 function finishRound(game) {
   for (const slot of game.grids.flat()) slot.up = true;
+  game.grids.forEach(clearMatches);
   const scores = game.grids.map(scoreGrid);
   game.history.push(scores);
   game.totals = game.totals.map((total, player) => total + scores[player]);

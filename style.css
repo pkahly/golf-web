@@ -2,7 +2,7 @@
   --gap: 8px;
   --ratio: 1.4;
   /* Portrait: three cards across, five rows down. */
-  --card: min(130px, (100vw - 56px) / 3, (100dvh - 226px) / (5 * var(--ratio)));
+  --card: min(130px, (100vw - 56px) / 3, (100dvh - 250px) / (5 * var(--ratio)));
   --gold: #fcd34d;
 }
 
@@ -51,7 +51,7 @@ main {
   grid-template-columns: repeat(3, var(--card));
   gap: var(--gap);
 }
-.piles { row-gap: 0; }
+.piles { row-gap: 0; margin-top: 24px; }
 .piles span { font-size: .75rem; line-height: 16px; text-align: center; }
 
 .card {
@@ -65,6 +65,8 @@ main {
 }
 .card.empty { box-shadow: inset 0 0 0 2px #ffffff40; }
 .card:enabled { cursor: pointer; box-shadow: 0 0 0 3px var(--gold); }
+.card.cleared { animation: clear .8s ease-in forwards; }
+@keyframes clear { 50% { opacity: 1; } to { opacity: 0; } }
 .card.changed { box-shadow: 0 0 0 3px #7dd3fc; }
 @media (hover: hover) { .card:enabled:hover { transform: translateY(-3px); } }
 
@@ -99,6 +101,7 @@ th, td { padding: 3px; border-bottom: 1px solid #ddd; }
 
 /* Wide: opponent, piles and player side by side. */
 @media (min-aspect-ratio: 1/1) {
-  :root { --card: min(150px, (100vw - 120px) / 9, (100dvh - 160px) / (2 * var(--ratio))); }
+  :root { --card: min(150px, (100vw - 176px) / 9, (100dvh - 160px) / (2 * var(--ratio))); }
   main { flex-direction: row; }
+  .piles { margin-top: 0; }
 }

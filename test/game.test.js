@@ -161,3 +161,51 @@ test('game ends after the last round', () => {
 test('a game lasts nine rounds by default', () => {
   assert.equal(createGame().rounds, 9);
 });
+
+const clearedAt = (g, player) => g.grids[player].flatMap((s, i) => (s.cleared ? [i] : []));
+
+test('completing a matching column clears it and locks its positions', () => {
+  const g = ready();
+  g.grids[0] = grid('9S 3H 4D 8D 5C 6C', [0, 1]);
+  drawStock(g);
+  g.drawn.card = '9H';
+  swapDrawn(g, 3);
+  assert.deepEqual(clearedAt(g, 0), [0, 3]);
+  assert.equal(g.discard.at(-1), '8D');
+  drawStock(g);
+  releaseDrawn(g);
+  drawStock(g);
+  assert.throws(() => swapDrawn(g, 0));
+  assert.throws(() => swapDrawn(g, 3));
+  assert.equal(g.phase, 'place');
+});
+
+test('a face-down match is not cleared or hinted at', () => {
+  const g = ready();
+  g.grids[0] = grid('9S 3H 4D 9D 5C 6C', [0, 1]);
+  drawStock(g);
+  swapDrawn(g, 2);
+  assert.deepEqual(clearedAt(g, 0), []);
+});
+
+test('a match from the opening flips is cleared', () => {
+  const g = createGame({ rng: seededRng(1) });
+  g.grids[0] = grid('9S 3H 4D 9D 5C 6C', []);
+  flipInitial(g, 0, 0);
+  flipInitial(g, 0, 3);
+  assert.deepEqual(clearedAt(g, 0), [0, 3]);
+  assert.throws(() => flipInitial(g, 0, 1));
+});
+
+test('matches revealed at the end of a round are cleared and score zero', () => {
+  const g = ready();
+  g.grids[0] = grid('AS 3S 4S 5S 6S 7S', [0, 1, 2, 3, 4]);
+  g.grids[1] = grid('AH 3H 4H AD 6H 7H', [0, 1]);
+  drawStock(g);
+  g.drawn.card = 'KS';
+  swapDrawn(g, 5);
+  drawStock(g);
+  releaseDrawn(g);
+  assert.deepEqual(clearedAt(g, 1), [0, 3]);
+  assert.deepEqual(g.history, [[19, 20]]);
+});

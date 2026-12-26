@@ -14,7 +14,10 @@ const estimate = (grid) => sumColumns(grid, (a, b) =>
 function bestSwap(grid, card) {
   const before = estimate(grid);
   return grid
-    .map((_, index) => ({ index, gain: before - estimate(grid.with(index, { card, up: true })) }))
+    .map((slot, index) => ({
+      index,
+      gain: slot.cleared ? -Infinity : before - estimate(grid.with(index, { card, up: true })),
+    }))
     .reduce((best, swap) => (swap.gain > best.gain ? swap : best));
 }
 

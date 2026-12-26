@@ -60,3 +60,10 @@ test('two computer players finish 100 full games', () => {
     assert.equal(g.history.length, 9);
   }
 });
+
+test('never places a card in a cleared column', () => {
+  const g = grid('KS AH AD KD 2C 2S', [0, 1, 2, 3, 4, 5]);
+  assert.equal(choosePlacement(g, '2H'), 0);
+  g[0].cleared = g[3].cleared = true;
+  assert.equal(choosePlacement(g, '2H'), null);
+});
