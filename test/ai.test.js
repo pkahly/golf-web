@@ -1,14 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseDraw, choosePlacement, playTurn, setupFlips } from '../src/ai.js';
-import { createGame, flipInitial, nextRound, seededRng } from '../src/game.js';
+import { chooseDraw, chooseFlip, choosePlacement, place, playTurn } from '../src/ai.js';
+import { createGame, drawStock, nextRound, seededRng } from '../src/game.js';
 
 const grid = (cards, up) => cards.split(' ').map((card, i) => ({ card, up: up.includes(i) }));
-
-test('opens with cards in two different columns', () => {
-  const [a, b] = setupFlips();
-  assert.notEqual(a % 3, b % 3);
-});
 
 test('takes a discard that completes a column', () => {
   const g = grid('9S 3H 4D 8D 5C 6C', [0, 1]);
@@ -53,7 +48,6 @@ test('two computer players finish 100 full games', () => {
     let turns = 0;
     while (g.phase !== 'gameOver') {
       if (g.phase === 'roundOver') nextRound(g);
-      if (g.phase === 'setup') for (const p of [0, 1]) for (const i of setupFlips()) flipInitial(g, p, i);
       playTurn(g);
       assert.ok(++turns < 2000, `seed ${seed} stalled`);
     }
@@ -66,4 +60,21 @@ test('never places a card in a cleared column', () => {
   assert.equal(choosePlacement(g, '2H'), 0);
   g[0].cleared = g[3].cleared = true;
   assert.equal(choosePlacement(g, '2H'), null);
+});
+
+test('turns over the face-down card with the most to gain from a match', () => {
+  assert.equal(chooseFlip(grid('3S QH 4D 8D 5C 6C', [0, 1, 2])), 4);
+  assert.equal(chooseFlip(grid('3S QH 4D 8D 5C 6C', [0, 1, 2, 4])), 5);
+  assert.equal(chooseFlip(grid('2S AH 2D 8D 5C 6C', [0, 1, 2])), 4);
+});
+
+test('turns over a card after discarding', () => {
+  const g = createGame({ rng: seededRng(1) });
+  g.grids[0] = grid('AS 3H 4D 8D 5C 6C', [0, 1, 2]);
+  drawStock(g);
+  g.drawn.card = 'QH';
+  assert.equal(place(g), 5);
+  assert.equal(g.discard.at(-1), 'QH');
+  assert.deepEqual(g.grids[0][5], { card: '6C', up: true });
+  assert.equal(g.turn, 1);
 });

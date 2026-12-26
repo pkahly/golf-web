@@ -1,5 +1,5 @@
 import {
-  RANKS, cardValue, isMatch, sumColumns, drawStock, takeDiscard, swapDrawn, releaseDrawn,
+  RANKS, cardValue, isMatch, sumColumns, drawStock, takeDiscard, swapDrawn, releaseDrawn, flipCard,
 } from './game.js';
 
 const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
@@ -11,17 +11,16 @@ const slotValue = (slot) => (slot.up ? cardValue(slot.card) : UNKNOWN_VALUE);
 const estimate = (grid) => sumColumns(grid, (a, b) =>
   (isMatch(a, b) ? 0 : slotValue(a) + slotValue(b)));
 
-function bestSwap(grid, card) {
-  const before = estimate(grid);
-  return grid
-    .map((slot, index) => ({
-      index,
-      gain: slot.cleared ? -Infinity : before - estimate(grid.with(index, { card, up: true })),
-    }))
-    .reduce((best, swap) => (swap.gain > best.gain ? swap : best));
-}
+/** Expected improvement from having `card` face up at `index`. */
+const gainAt = (grid, index, card) => estimate(grid) - estimate(grid.with(index, { card, up: true }));
 
-export const setupFlips = () => [0, 1];
+/** Returns the position with the highest gain, skipping those where `allowed` is false. */
+const bestMove = (grid, allowed, gainOf) => grid
+  .map((slot, index) => ({ index, gain: allowed(slot) ? gainOf(index) : -Infinity }))
+  .reduce((best, move) => (move.gain > best.gain ? move : best));
+
+const bestSwap = (grid, card) =>
+  bestMove(grid, (slot) => !slot.cleared, (index) => gainAt(grid, index, card));
 
 /** Takes the discard only when it beats the average gain from a random card. */
 export function chooseDraw(grid, discardTop) {
@@ -36,17 +35,27 @@ export function choosePlacement(grid, card) {
   return gain > 0 ? index : null;
 }
 
+/** Returns the face-down position with the best average result when turned over. */
+export const chooseFlip = (grid) =>
+  bestMove(grid, (slot) => !slot.up, (index) => mean(RANKS.map((rank) => gainAt(grid, index, rank)))).index;
+
 export function draw(game) {
   if (chooseDraw(game.grids[game.turn], game.discard.at(-1)) === 'discard') takeDiscard(game);
   else drawStock(game);
 }
 
-/** Places the drawn card, returning the position used or null if discarded. */
+/** Swaps in the drawn card, or discards it and turns one over. Returns the changed position. */
 export function place(game) {
-  const index = choosePlacement(game.grids[game.turn], game.drawn.card);
-  if (index === null) releaseDrawn(game);
-  else swapDrawn(game, index);
-  return index;
+  const grid = game.grids[game.turn];
+  const index = choosePlacement(grid, game.drawn.card);
+  if (index !== null) {
+    swapDrawn(game, index);
+    return index;
+  }
+  releaseDrawn(game);
+  const flipped = chooseFlip(grid);
+  flipCard(game, flipped);
+  return flipped;
 }
 
 export function playTurn(game) {

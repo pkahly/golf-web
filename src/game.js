@@ -4,7 +4,6 @@ const SPECIAL_VALUES = { A: 1, 2: -2, T: 10, J: 10, Q: 10, K: 0 };
 
 export const COLUMNS = 3;
 export const GRID_SIZE = 6;
-export const INITIAL_FLIPS = 2;
 
 export const makeDeck = () => SUITS.flatMap((suit) => RANKS.map((rank) => rank + suit));
 export const cardValue = ([rank]) => SPECIAL_VALUES[rank] ?? Number(rank);
@@ -63,34 +62,22 @@ function assertSlot(index) {
   }
 }
 
+/** Deals six cards each, with the top row face up. */
 function deal(game) {
   const deck = shuffle(makeDeck(), game.rng);
-  game.grids = [0, 1].map(() => deck.splice(0, GRID_SIZE).map((card) => ({ card, up: false })));
+  game.grids = [0, 1].map(() => deck.splice(0, GRID_SIZE).map((card, i) => ({ card, up: i < COLUMNS })));
   game.discard = [deck.pop()];
   game.stock = deck;
   game.drawn = null;
   game.closer = null;
   game.turn = (game.round - 1) % 2;
-  game.phase = 'setup';
+  game.phase = 'draw';
 }
 
 export function createGame({ rounds = 9, rng = Math.random } = {}) {
   const game = { rounds, rng, round: 1, totals: [0, 0], history: [] };
   deal(game);
   return game;
-}
-
-export const flipsLeft = (game, player) =>
-  INITIAL_FLIPS - game.grids[player].filter((slot) => slot.up).length;
-
-export function flipInitial(game, player, index) {
-  assertPhase(game, 'setup');
-  assertSlot(index);
-  const slot = game.grids[player][index];
-  if (slot.up || flipsLeft(game, player) <= 0) throw new Error('Card cannot be flipped');
-  slot.up = true;
-  clearMatches(game.grids[player]);
-  if (flipsLeft(game, 0) === 0 && flipsLeft(game, 1) === 0) game.phase = 'draw';
 }
 
 export function drawStock(game) {
@@ -117,17 +104,24 @@ export function swapDrawn(game, index) {
   endTurn(game);
 }
 
-/** Discards a stock card, ending the turn, or puts back a taken discard. */
+/** Discards a stock card, after which a card must be flipped, or puts back a taken discard. */
 export function releaseDrawn(game) {
   assertPhase(game, 'place');
   const { card, from } = game.drawn;
   game.discard.push(card);
-  if (from === 'stock') {
-    endTurn(game);
-  } else {
-    game.drawn = null;
-    game.phase = 'draw';
-  }
+  game.drawn = null;
+  game.phase = from === 'stock' ? 'flip' : 'draw';
+}
+
+/** Turns over a face-down card, ending the turn. */
+export function flipCard(game, index) {
+  assertPhase(game, 'flip');
+  assertSlot(index);
+  const grid = game.grids[game.turn];
+  if (grid[index].up) throw new Error(`Position ${index} is already face up`);
+  grid[index].up = true;
+  clearMatches(grid);
+  endTurn(game);
 }
 
 function endTurn(game) {

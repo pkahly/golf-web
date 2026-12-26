@@ -26,8 +26,6 @@ async function openGame(t, [width, height]) {
     return route.fulfill({ path: fileURLToPath(new URL(`../${file}`, import.meta.url)) });
   });
   await page.goto(`${ORIGIN}/?seed=5&delay=700`);
-  await page.click('#player button:nth-child(1)');
-  await page.click('#player button:nth-child(2)');
   return { page, errors };
 }
 
@@ -91,13 +89,29 @@ describe('held card', { concurrency: 4 }, () => {
     assert.equal(await page.isEnabled('#stock'), true);
   });
 
-  test('trashing a stock card discards it and ends the turn', async (t) => {
+  test('starts with the top row face up and the piles ready', async (t) => {
+    const { page } = await openGame(t, VIEWPORTS[0]);
+    for (const id of ['#player', '#opponent']) {
+      const down = await page.locator(`${id} button`).evaluateAll((cards) =>
+        cards.map((card) => card.classList.contains('down')));
+      assert.deepEqual(down, [false, false, false, true, true, true]);
+    }
+    assert.equal(await page.isEnabled('#stock'), true);
+  });
+
+  test('trashing a stock card discards it, then a card must be turned over', async (t) => {
     const { page } = await openGame(t, VIEWPORTS[0]);
     await page.click('#stock');
     const card = await face(page, '#drawn');
     await page.click('#trash');
     assert.equal(await face(page, '#discard'), card);
     assert.equal(await page.isEnabled('#stock'), false);
+    assert.match(await page.innerText('#status'), /turn over/);
+    const enabled = await page.locator('#player button').evaluateAll((cards) => cards.map((c) => !c.disabled));
+    assert.deepEqual(enabled, [false, false, false, true, true, true]);
+    await page.click('#player button:nth-child(5)');
+    assert.notEqual(await face(page, '#player button:nth-child(5)'), 'face down');
+    assert.equal(await page.locator('#player button:enabled').count(), 0);
     await page.waitForSelector('#drawn');
     assert.equal(await page.isVisible('#trash'), false, 'no trash for the computer');
   });

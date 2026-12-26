@@ -1,17 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createGame, flipInitial, drawStock, takeDiscard, swapDrawn, releaseDrawn,
+  createGame, flipCard, drawStock, takeDiscard, swapDrawn, releaseDrawn,
   nextRound, scoreGrid, cardValue, makeDeck, seededRng,
 } from '../src/game.js';
 
 const grid = (cards, up = [0, 1, 2, 3, 4, 5]) =>
   cards.split(' ').map((card, i) => ({ card, up: up.includes(i) }));
 
-function ready(options = {}) {
-  const g = createGame({ rng: seededRng(1), ...options });
-  for (const p of [0, 1]) for (const i of [0, 1]) flipInitial(g, p, i);
-  return g;
+const ready = (options = {}) => createGame({ rng: seededRng(1), ...options });
+
+function discardAndFlip(g, index) {
+  drawStock(g);
+  releaseDrawn(g);
+  flipCard(g, index);
 }
 
 const allCards = (g) => [
@@ -36,24 +38,11 @@ test('matching cards in a row do not cancel', () => {
   assert.equal(scoreGrid(grid('9S 9H 3D 4D 5C 6C')), 36);
 });
 
-test('deal gives six face-down cards each and one discard', () => {
-  const g = createGame({ rng: seededRng(1) });
-  assert.deepEqual(g.grids.map((x) => x.length), [6, 6]);
-  assert.ok(g.grids.flat().every((s) => !s.up));
+test('deal gives six cards each with the top row face up, ready to draw', () => {
+  const g = ready();
+  for (const cards of g.grids) assert.deepEqual(cards.map((s) => s.up), [true, true, true, false, false, false]);
   assert.equal(g.stock.length, 39);
   assert.equal(g.discard.length, 1);
-  assert.equal(g.phase, 'setup');
-});
-
-test('play starts once both players have flipped two cards', () => {
-  const g = createGame({ rng: seededRng(1) });
-  flipInitial(g, 0, 0);
-  assert.throws(() => flipInitial(g, 0, 0));
-  flipInitial(g, 0, 4);
-  assert.throws(() => flipInitial(g, 0, 5));
-  assert.throws(() => drawStock(g));
-  flipInitial(g, 1, 0);
-  flipInitial(g, 1, 1);
   assert.equal(g.phase, 'draw');
   assert.equal(g.turn, 0);
 });
@@ -70,13 +59,37 @@ test('swapping places the drawn card face up and discards the old one', () => {
   assert.equal(g.phase, 'draw');
 });
 
-test('discarding a stock card ends the turn', () => {
+test('discarding a stock card requires turning over a card to end the turn', () => {
   const g = ready();
   drawStock(g);
   const { card } = g.drawn;
   releaseDrawn(g);
   assert.equal(g.discard.at(-1), card);
+  assert.equal(g.drawn, null);
+  assert.equal(g.turn, 0);
+  assert.equal(g.phase, 'flip');
+  assert.throws(() => drawStock(g));
+  assert.throws(() => flipCard(g, 0), 'already face up');
+  assert.throws(() => flipCard(g, 6), 'invalid position');
+  flipCard(g, 4);
+  assert.equal(g.grids[0][4].up, true);
   assert.equal(g.turn, 1);
+  assert.equal(g.phase, 'draw');
+});
+
+test('cannot turn over a card without discarding', () => {
+  const g = ready();
+  assert.throws(() => flipCard(g, 4));
+  drawStock(g);
+  assert.throws(() => flipCard(g, 4));
+});
+
+test('turning over the last face-down card starts the last turn', () => {
+  const g = ready();
+  g.grids[0] = grid('AS 3S 4S 5S 6S 7S', [0, 1, 2, 3, 4]);
+  discardAndFlip(g, 5);
+  assert.equal(g.closer, 0);
+  assert.equal(g.phase, 'draw');
 });
 
 test('putting back a taken discard does not end the turn', () => {
@@ -128,8 +141,7 @@ test('opponent gets one final turn, then all cards are revealed and scored', () 
   closeRound(g);
   assert.equal(g.closer, 0);
   assert.equal(g.phase, 'draw');
-  drawStock(g);
-  releaseDrawn(g);
+  discardAndFlip(g, 5);
   assert.equal(g.phase, 'roundOver');
   assert.ok(g.grids.flat().every((s) => s.up));
   assert.deepEqual(g.history, [[19, 26]]);
@@ -139,11 +151,10 @@ test('opponent gets one final turn, then all cards are revealed and scored', () 
 test('next round redeals and alternates the starting player', () => {
   const g = ready();
   closeRound(g);
-  drawStock(g);
-  releaseDrawn(g);
+  discardAndFlip(g, 5);
   nextRound(g);
   assert.equal(g.round, 2);
-  assert.equal(g.phase, 'setup');
+  assert.equal(g.phase, 'draw');
   assert.equal(g.closer, null);
   assert.equal(g.turn, 1);
   assert.equal(new Set(allCards(g)).size, 52);
@@ -152,8 +163,7 @@ test('next round redeals and alternates the starting player', () => {
 test('game ends after the last round', () => {
   const g = ready({ rounds: 1 });
   closeRound(g);
-  drawStock(g);
-  releaseDrawn(g);
+  discardAndFlip(g, 5);
   assert.equal(g.phase, 'gameOver');
   assert.throws(() => nextRound(g));
 });
@@ -172,8 +182,7 @@ test('completing a matching column clears it and locks its positions', () => {
   swapDrawn(g, 3);
   assert.deepEqual(clearedAt(g, 0), [0, 3]);
   assert.equal(g.discard.at(-1), '8D');
-  drawStock(g);
-  releaseDrawn(g);
+  discardAndFlip(g, 5);
   drawStock(g);
   assert.throws(() => swapDrawn(g, 0));
   assert.throws(() => swapDrawn(g, 3));
@@ -188,13 +197,11 @@ test('a face-down match is not cleared or hinted at', () => {
   assert.deepEqual(clearedAt(g, 0), []);
 });
 
-test('a match from the opening flips is cleared', () => {
-  const g = createGame({ rng: seededRng(1) });
-  g.grids[0] = grid('9S 3H 4D 9D 5C 6C', []);
-  flipInitial(g, 0, 0);
-  flipInitial(g, 0, 3);
+test('turning over a match clears the column', () => {
+  const g = ready();
+  g.grids[0] = grid('9S 3H 4D 9D 5C 6C', [0, 1, 2]);
+  discardAndFlip(g, 3);
   assert.deepEqual(clearedAt(g, 0), [0, 3]);
-  assert.throws(() => flipInitial(g, 0, 1));
 });
 
 test('matches revealed at the end of a round are cleared and score zero', () => {
@@ -204,8 +211,7 @@ test('matches revealed at the end of a round are cleared and score zero', () => 
   drawStock(g);
   g.drawn.card = 'KS';
   swapDrawn(g, 5);
-  drawStock(g);
-  releaseDrawn(g);
+  discardAndFlip(g, 5);
   assert.deepEqual(clearedAt(g, 1), [0, 3]);
   assert.deepEqual(g.history, [[19, 20]]);
 });

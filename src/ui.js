@@ -47,10 +47,6 @@ function show(element, { card, up = true, cleared = false, label, enabled = fals
 function statusText() {
   const last = game.history.at(-1);
   switch (game.phase) {
-    case 'setup': {
-      const left = golf.flipsLeft(game, HUMAN);
-      return `Turn over ${left} of your cards.`;
-    }
     case 'draw': {
       if (game.turn === COMPUTER) return 'Computer is thinking…';
       const prompt = game.closer === null ? 'Your turn:' : 'Last turn:';
@@ -61,6 +57,8 @@ function statusText() {
       return game.drawn.from === 'stock'
         ? 'Tap a card to replace, or tap the trash to discard.'
         : 'Tap a card to replace, or tap the trash to put it back.';
+    case 'flip':
+      return 'Tap a face-down card to turn over.';
     case 'roundOver':
       return `Round ${game.round}: you ${last[HUMAN]}, computer ${last[COMPUTER]}.`;
     case 'gameOver': {
@@ -76,13 +74,14 @@ function render() {
   const myTurn = game.turn === HUMAN;
   const drawing = myTurn && phase === 'draw';
   const placing = myTurn && phase === 'place';
+  const flipping = myTurn && phase === 'flip';
 
   grids.forEach((grid, player) => grid.forEach(({ card, up, cleared }, index) => show(slots[player][index], {
     card,
     up,
     cleared,
     label: `${player === HUMAN ? 'Your' : "Computer's"} card ${index + 1}`,
-    enabled: player === HUMAN && ((placing && !cleared) || (phase === 'setup' && !up && golf.flipsLeft(game, HUMAN) > 0)),
+    enabled: player === HUMAN && ((placing && !cleared) || (flipping && !up)),
     highlight: player === COMPUTER && index === changed,
   })));
   show($('stock'), { card: 'back', up: false, label: 'Draw pile', enabled: drawing });
@@ -109,9 +108,10 @@ async function computerTurn() {
   render();
   await pause();
   changed = ai.place(game);
-  computerMove = changed === null
-    ? `Computer discarded the ${cardName(card)}.`
-    : game.grids[COMPUTER][changed].cleared
+  const slot = game.grids[COMPUTER][changed];
+  computerMove = slot.card !== card
+    ? `Computer discarded and turned over the ${cardName(slot.card)}.`
+    : slot.cleared
       ? `Computer cleared a column with the ${cardName(card)}.`
       : `Computer kept the ${cardName(card)} from the ${PILE_NAMES[from]}.`;
   advance();
@@ -126,7 +126,6 @@ function advance() {
 function startRound() {
   changed = null;
   computerMove = '';
-  for (const index of ai.setupFlips()) golf.flipInitial(game, COMPUTER, index);
   advance();
 }
 
@@ -136,7 +135,7 @@ function newGame() {
 }
 
 function clickCard(index) {
-  if (game.phase === 'setup') golf.flipInitial(game, HUMAN, index);
+  if (game.phase === 'flip') golf.flipCard(game, index);
   else golf.swapDrawn(game, index);
   advance();
 }
