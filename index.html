@@ -19,7 +19,7 @@
 
   <main>
     <section aria-labelledby="opponent-label">
-      <h2 id="opponent-label"></h2>
+      <h2 id="opponent-label">Computer</h2>
       <div id="opponent" class="grid"></div>
     </section>
 
@@ -31,9 +31,14 @@
     </section>
 
     <section aria-labelledby="player-label">
-      <h2 id="player-label"></h2>
+      <h2 id="player-label">You</h2>
       <div id="player" class="grid"></div>
     </section>
+
+    <dl class="totals" aria-label="Total scores">
+      <div><dt>Computer</dt><dd id="opponent-total"></dd></div>
+      <div><dt>You</dt><dd id="player-total"></dd></div>
+    </dl>
   </main>
 
   <footer>

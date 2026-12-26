@@ -88,8 +88,8 @@ function render() {
   show($('discard'), { card: game.discard.at(-1), label: 'Discard pile', enabled: drawing || placing });
   show($('drawn'), { card: drawn?.card, label: 'Drawn card' });
 
-  $('player-label').textContent = `You · ${totals[HUMAN]}`;
-  $('opponent-label').textContent = `Computer · ${totals[COMPUTER]}`;
+  $('player-total').textContent = totals[HUMAN];
+  $('opponent-total').textContent = totals[COMPUTER];
   $('round').textContent = `Round ${game.round} of ${game.rounds}`;
   $('status').textContent = statusText();
   $('action').hidden = phase !== 'roundOver' && phase !== 'gameOver';

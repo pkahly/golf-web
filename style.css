@@ -1,8 +1,9 @@
 :root {
   --gap: 8px;
   --ratio: 1.4;
+  --totals: 56px;
   /* Portrait: three cards across, five rows down. */
-  --card: min(130px, (100vw - 56px) / 3, (100dvh - 250px) / (5 * var(--ratio)));
+  --card: min(130px, (100vw - 2 * var(--totals) - 24px) / 3, (100dvh - 250px) / (5 * var(--ratio)));
   --gold: #fcd34d;
 }
 
@@ -38,6 +39,7 @@ button:not(.card) {
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 main {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -70,6 +72,20 @@ main {
 .card.changed { box-shadow: 0 0 0 3px #7dd3fc; }
 @media (hover: hover) { .card:enabled:hover { transform: translateY(-3px); } }
 
+/* Portrait: each total sits beside its player's cards. */
+.totals {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: var(--totals);
+  padding-block: calc(var(--card) * var(--ratio));
+  text-align: center;
+}
+.totals dt { font-size: .65rem; }
+.totals dd { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+
 footer {
   display: flex;
   align-items: center;
@@ -101,7 +117,14 @@ th, td { padding: 3px; border-bottom: 1px solid #ddd; }
 
 /* Wide: opponent, piles and player side by side. */
 @media (min-aspect-ratio: 1/1) {
-  :root { --card: min(150px, (100vw - 176px) / 9, (100dvh - 160px) / (2 * var(--ratio))); }
+  :root { --card: min(150px, (100vw - var(--totals) - 184px) / 9, (100dvh - 160px) / (2 * var(--ratio))); }
   main { flex-direction: row; }
   .piles { margin-top: 0; }
+  .totals { position: static; justify-content: center; gap: 16px; padding: 0; }
+}
+
+@media (min-aspect-ratio: 1/1) and (min-width: 1000px) and (min-height: 600px) {
+  :root { --totals: 90px; }
+  .totals dt { font-size: 1rem; }
+  .totals dd { font-size: 2.25rem; }
 }
